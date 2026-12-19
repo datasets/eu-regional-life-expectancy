@@ -1,0 +1,201 @@
+{
+  "name": "eu-regional-life-expectancy",
+  "title": "Life Expectancy by European Region (NUTS 2) since 1990",
+  "description": "A baby born in the Community of Madrid in 2024 could expect to live 85.7 years, nearly 12 years longer than one born in north-west Bulgaria (73.9). Life expectancy at birth for everyone, men and women, in the NUTS 2 regions of the EU and EFTA countries, the UK (to 2018) and some candidate countries, and for their countries and larger regions, each year since 1990 where available, from Eurostat. Updated annually.",
+  "keywords": [
+    "life expectancy",
+    "health",
+    "regions",
+    "NUTS 2",
+    "Europe",
+    "European Union",
+    "Eurostat"
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "Creative Commons Attribution 4.0. Source: Eurostat (demo_r_mlifexp)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Eurostat, Life expectancy by age, sex and NUTS 2 region (demo_r_mlifexp)",
+      "path": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_mlifexp/default/table"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "annual",
+    "workflow": ".github/workflows/update.yml",
+    "maxLagDays": 430,
+    "gate": {
+      "resources": {
+        "eu-regional-life-expectancy": {
+          "key": [
+            "geo",
+            "year"
+          ],
+          "minRows": 12000
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "eu-regional-life-expectancy",
+      "path": "data/eu-regional-life-expectancy.csv",
+      "title": "Life expectancy at birth by European country and NUTS 1 and NUTS 2 region, each year since 1990",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "geo",
+          "year"
+        ],
+        "fields": [
+          {
+            "name": "geo",
+            "type": "string",
+            "description": "Eurostat geography code: two letters for a country, three characters for a NUTS 1 region, four for a NUTS 2 region. Codes follow the NUTS version Eurostat used for each area, for example NUTS 2021 for UK regions (to 2018) and older codes for some Croatian and Norwegian regions."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "description": "Region or country name as Eurostat gives it, often in the local language."
+          },
+          {
+            "name": "country",
+            "type": "string",
+            "description": "Country the area belongs to."
+          },
+          {
+            "name": "level",
+            "type": "string",
+            "description": "country, nuts1 or nuts2."
+          },
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year."
+          },
+          {
+            "name": "life_expectancy",
+            "type": "number",
+            "description": "Life expectancy at birth, everyone. Years."
+          },
+          {
+            "name": "life_expectancy_men",
+            "type": "number",
+            "description": "Life expectancy at birth, men. Years."
+          },
+          {
+            "name": "life_expectancy_women",
+            "type": "number",
+            "description": "Life expectancy at birth, women. Years."
+          },
+          {
+            "name": "flags",
+            "type": "string",
+            "description": "Eurostat flags on any of the three values: b break in series, e estimated, p provisional; blank if none."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "regions",
+      "title": "Across Europe's regions, life expectancy at birth ranges from 74 to 86 years",
+      "description": "Life expectancy at birth in each NUTS 2 region, latest year (2024 at publication; Turkish regions end in 2023 and are not shown), grouped by country (Eurostat, demo_r_mlifexp). Each tick is one region.",
+      "resources": [
+        "eu-regional-life-expectancy"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 620,
+        "transform": [
+          {
+            "filter": "datum.level == 'nuts2' && isValid(datum.life_expectancy) && datum.life_expectancy !== ''"
+          },
+          {
+            "calculate": "toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "latest"
+              }
+            ]
+          },
+          {
+            "filter": "datum.yr == datum.latest"
+          },
+          {
+            "calculate": "toNumber(datum.life_expectancy)",
+            "as": "le"
+          }
+        ],
+        "mark": {
+          "type": "tick",
+          "thickness": 2,
+          "color": "#111827"
+        },
+        "encoding": {
+          "y": {
+            "field": "country",
+            "type": "nominal",
+            "sort": {
+              "field": "le",
+              "op": "median",
+              "order": "descending"
+            },
+            "axis": {
+              "title": null
+            }
+          },
+          "x": {
+            "field": "le",
+            "type": "quantitative",
+            "scale": {
+              "domain": [
+                72,
+                88
+              ]
+            },
+            "axis": {
+              "title": "Life expectancy at birth (years)"
+            }
+          },
+          "tooltip": [
+            {
+              "field": "name",
+              "title": "Region"
+            },
+            {
+              "field": "country",
+              "title": "Country"
+            },
+            {
+              "field": "le",
+              "type": "quantitative",
+              "format": ".1f",
+              "title": "Life expectancy (years)"
+            },
+            {
+              "field": "yr",
+              "type": "quantitative",
+              "format": "d",
+              "title": "Year"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
